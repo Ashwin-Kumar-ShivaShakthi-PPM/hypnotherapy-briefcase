@@ -22,6 +22,8 @@ export const listForPractitioner = query({
       )
       .collect();
 
+    const now = Date.now();
+
     const enriched = await Promise.all(
       clients.map(async (client) => {
         const latestRecap = await ctx.db
@@ -41,11 +43,36 @@ export const listForPractitioner = query({
           .order("desc")
           .first();
 
+        const allPrepBriefs = await ctx.db
+          .query("prepBriefs")
+          .withIndex("by_client", (q) => q.eq("clientId", client._id))
+          .collect();
+        const futureSchedules = allPrepBriefs
+          .map((p) => p.scheduledFor)
+          .filter((t) => t > now);
+        const nextScheduledAt =
+          futureSchedules.length === 0 ? null : Math.min(...futureSchedules);
+
+        const sessionsForClient = await ctx.db
+          .query("sessions")
+          .withIndex("by_client", (q) => q.eq("clientId", client._id))
+          .collect();
+        const lastSessionAt =
+          sessionsForClient.length === 0
+            ? null
+            : Math.max(...sessionsForClient.map((s) => s.sessionDate));
+
         const episodes = await ctx.db
           .query("episodes")
           .withIndex("by_client", (q) => q.eq("clientId", client._id))
           .collect();
         episodes.sort((a, b) => b.createdAt - a.createdAt);
+
+        const status: "active" | "inactive" = episodes.some(
+          (e) => e.status === "active"
+        )
+          ? "active"
+          : "inactive";
 
         const episodesEnriched = await Promise.all(
           episodes.map(async (ep) => {
@@ -71,6 +98,9 @@ export const listForPractitioner = query({
           hasIntake: !!intake,
           upcomingPrep,
           episodes: episodesEnriched,
+          status,
+          lastSessionAt,
+          nextScheduledAt,
           welcomeEmailStatus: client.welcomeEmailStatus ?? null,
           welcomeEmailError: client.welcomeEmailError ?? null,
         };
@@ -78,6 +108,111 @@ export const listForPractitioner = query({
     );
 
     return enriched;
+  },
+});
+
+// Total-purge delete. Server-side tenant guard, then cascades all child rows
+// — clinical data first, then portal-auth chain if the client claimed an
+// account, then the client row last. PHI requirement: nothing left behind.
+export const deleteClientCascade = mutation({
+  args: { clientId: v.id("clients") },
+  handler: async (ctx, { clientId }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not signed in.");
+
+    const practitioner = await ctx.db
+      .query("practitioners")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .first();
+    if (!practitioner) throw new Error("Only practitioners can delete clients.");
+
+    const client = await ctx.db.get(clientId);
+    if (!client || client.practitionerId !== practitioner._id) {
+      throw new Error("Client not found.");
+    }
+
+    const clientUserId = client.userId;
+
+    const companionMessages = await ctx.db
+      .query("clientCompanionMessages")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const m of companionMessages) await ctx.db.delete(m._id);
+
+    const prepBriefs = await ctx.db
+      .query("prepBriefs")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const p of prepBriefs) await ctx.db.delete(p._id);
+
+    const intakeForms = await ctx.db
+      .query("intakeForms")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const i of intakeForms) await ctx.db.delete(i._id);
+
+    const sessionRecaps = await ctx.db
+      .query("sessionRecaps")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const r of sessionRecaps) await ctx.db.delete(r._id);
+
+    const sessions = await ctx.db
+      .query("sessions")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const s of sessions) await ctx.db.delete(s._id);
+
+    const episodes = await ctx.db
+      .query("episodes")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const e of episodes) await ctx.db.delete(e._id);
+
+    if (clientUserId) {
+      const authSessions = await ctx.db
+        .query("authSessions")
+        .withIndex("userId", (q) => q.eq("userId", clientUserId))
+        .collect();
+      for (const sess of authSessions) {
+        const refreshTokens = await ctx.db
+          .query("authRefreshTokens")
+          .withIndex("sessionId", (q) => q.eq("sessionId", sess._id))
+          .collect();
+        for (const t of refreshTokens) await ctx.db.delete(t._id);
+        await ctx.db.delete(sess._id);
+      }
+
+      const authAccounts = await ctx.db
+        .query("authAccounts")
+        .withIndex("userIdAndProvider", (q) => q.eq("userId", clientUserId))
+        .collect();
+      for (const acc of authAccounts) {
+        const codes = await ctx.db
+          .query("authVerificationCodes")
+          .withIndex("accountId", (q) => q.eq("accountId", acc._id))
+          .collect();
+        for (const c of codes) await ctx.db.delete(c._id);
+        await ctx.db.delete(acc._id);
+      }
+
+      await ctx.db.delete(clientUserId);
+    }
+
+    await ctx.db.delete(clientId);
+
+    return {
+      ok: true as const,
+      counts: {
+        clientCompanionMessages: companionMessages.length,
+        prepBriefs: prepBriefs.length,
+        intakeForms: intakeForms.length,
+        sessionRecaps: sessionRecaps.length,
+        sessions: sessions.length,
+        episodes: episodes.length,
+        clientHadUserAccount: !!clientUserId,
+      },
+    };
   },
 });
 
@@ -118,7 +253,19 @@ export const getClientForPractitioner = query({
       .order("desc")
       .first();
 
-    return { client, intake, recaps, sessions, upcomingPrep };
+    const episodes = await ctx.db
+      .query("episodes")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    episodes.sort((a, b) => b.createdAt - a.createdAt);
+
+    const status: "active" | "inactive" = episodes.some(
+      (e) => e.status === "active"
+    )
+      ? "active"
+      : "inactive";
+
+    return { client, intake, recaps, sessions, upcomingPrep, episodes, status };
   },
 });
 
@@ -185,6 +332,35 @@ export const createClient = mutation({
     });
 
     return { clientId, episodeId, inviteCode };
+  },
+});
+
+export const updateClient = mutation({
+  args: {
+    clientId: v.id("clients"),
+    name: v.optional(v.string()),
+    email: v.optional(v.string()),
+    presentingIssue: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not signed in.");
+    const practitioner = await ctx.db
+      .query("practitioners")
+      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .first();
+    if (!practitioner) throw new Error("Only practitioners can edit clients.");
+    const client = await ctx.db.get(args.clientId);
+    if (!client || client.practitionerId !== practitioner._id) {
+      throw new Error("Client not found.");
+    }
+    const patch: Record<string, unknown> = {};
+    if (args.name !== undefined) patch.name = args.name.trim();
+    if (args.email !== undefined) patch.email = args.email.trim().toLowerCase();
+    if (args.presentingIssue !== undefined)
+      patch.presentingIssue = args.presentingIssue.trim();
+    await ctx.db.patch(args.clientId, patch);
+    return { ok: true as const };
   },
 });
 
