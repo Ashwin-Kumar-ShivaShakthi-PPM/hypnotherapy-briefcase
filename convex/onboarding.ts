@@ -3,6 +3,7 @@
 import { action } from "./_generated/server";
 import { v } from "convex/values";
 import { api, internal } from "./_generated/api";
+import { getAuthUserId } from "@convex-dev/auth/server";
 import { Resend } from "resend";
 import {
   renderEpisodeWelcome,
@@ -246,6 +247,22 @@ export const resendClientWelcome = action({
     ctx,
     { clientId }
   ): Promise<{ emailSent: boolean; emailError?: string }> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not signed in.");
+
+    const practitioner = await ctx.runQuery(
+      internal.sessionInternal.getPractitionerForUser,
+      { userId }
+    );
+    if (!practitioner)
+      throw new Error("Only practitioners can resend welcome emails.");
+
+    const client = await ctx.runQuery(
+      internal.sessionInternal.getClientForPractitioner,
+      { clientId, practitionerId: practitioner._id }
+    );
+    if (!client) throw new Error("Client not found.");
+
     const ep = await ctx.runQuery(internal.emailStatus.firstEpisodeForClient, {
       clientId,
     });
@@ -306,6 +323,23 @@ export const resendEpisodeWelcome = action({
     ctx,
     { episodeId }
   ): Promise<{ emailSent: boolean; emailError?: string }> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new Error("Not signed in.");
+
+    const practitioner = await ctx.runQuery(
+      internal.sessionInternal.getPractitionerForUser,
+      { userId }
+    );
+    if (!practitioner)
+      throw new Error("Only practitioners can resend welcome emails.");
+
+    const ep = await ctx.runQuery(internal.sessionInternal.getEpisode, {
+      episodeId,
+    });
+    if (!ep || ep.practitionerId !== practitioner._id) {
+      throw new Error("Episode not found.");
+    }
+
     await ctx.runMutation(internal.emailStatus.markEpisodeWelcomeAttempt, {
       episodeId,
     });
