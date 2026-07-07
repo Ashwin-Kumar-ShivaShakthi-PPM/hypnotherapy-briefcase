@@ -34,6 +34,30 @@ export const listRecapsForClient = internalQuery({
   },
 });
 
+// Episode-scoped grounding for the AI agents (fixes the episode-blind
+// prompts flagged in the redesign review).
+export const listRecapsForEpisode = internalQuery({
+  args: { episodeId: v.id("episodes") },
+  handler: async (ctx, { episodeId }) => {
+    const recaps = await ctx.db
+      .query("sessionRecaps")
+      .withIndex("by_episode", (q) => q.eq("episodeId", episodeId))
+      .collect();
+    recaps.sort((a, b) => a.createdAt - b.createdAt);
+    return recaps;
+  },
+});
+
+export const getIntakeForEpisode = internalQuery({
+  args: { episodeId: v.id("episodes") },
+  handler: async (ctx, { episodeId }) => {
+    return await ctx.db
+      .query("intakeForms")
+      .withIndex("by_episode", (q) => q.eq("episodeId", episodeId))
+      .first();
+  },
+});
+
 export const resolveActiveEpisode = internalQuery({
   args: { clientId: v.id("clients") },
   handler: async (ctx, { clientId }) => {
@@ -66,7 +90,7 @@ export const createSessionAndRecap = internalMutation({
   args: {
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     sessionDate: v.number(),
     transcriptText: v.string(),
     recap: v.object({
@@ -126,6 +150,18 @@ export const createSessionAndRecap = internalMutation({
       createdAt: Date.now(),
     });
 
+    // Same transaction: the recap lands on the desk as a pending approval.
+    // Nothing reaches the client (email OR portal) until this is approved.
+    await ctx.db.insert("deskItems", {
+      practitionerId: args.practitionerId,
+      clientId: args.clientId,
+      episodeId: args.episodeId,
+      kind: "recap_email",
+      recapId,
+      status: "pending",
+      createdAt: Date.now(),
+    });
+
     await ctx.db.patch(args.clientId, { sessionCount: sessionNumber });
 
     return { sessionId, recapId, sessionNumber };
@@ -158,11 +194,35 @@ export const getRecapWithContext = internalQuery({
   },
 });
 
+export const getPractitionerById = internalQuery({
+  args: { practitionerId: v.id("practitioners") },
+  handler: async (ctx, { practitionerId }) => {
+    return await ctx.db.get(practitionerId);
+  },
+});
+
+export const getAppointment = internalQuery({
+  args: { appointmentId: v.id("appointments") },
+  handler: async (ctx, { appointmentId }) => {
+    return await ctx.db.get(appointmentId);
+  },
+});
+
+export const setAppointmentPrep = internalMutation({
+  args: {
+    appointmentId: v.id("appointments"),
+    prepBriefId: v.id("prepBriefs"),
+  },
+  handler: async (ctx, { appointmentId, prepBriefId }) => {
+    await ctx.db.patch(appointmentId, { prepBriefId });
+  },
+});
+
 export const insertPrepBrief = internalMutation({
   args: {
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     scheduledFor: v.number(),
     coreJtbd: v.string(),
     situationalStatus: v.string(),

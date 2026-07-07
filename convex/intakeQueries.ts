@@ -154,7 +154,7 @@ export const insertIntake = internalMutation({
   args: {
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     whatBringsYou: v.string(),
     successOutcome: v.string(),
     previousTherapy: v.boolean(),

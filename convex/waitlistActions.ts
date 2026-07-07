@@ -8,9 +8,12 @@ import { Resend } from "resend";
 type JoinResult = { ok: true; alreadyOnList: boolean };
 
 export const joinWaitlist = action({
-  args: { email: v.string() },
-  handler: async (ctx, { email }): Promise<JoinResult> => {
-    const result = await ctx.runMutation(api.waitlist.addEmail, { email });
+  args: { email: v.string(), name: v.optional(v.string()) },
+  handler: async (ctx, { email, name }): Promise<JoinResult> => {
+    const result = await ctx.runMutation(api.waitlist.addEmail, {
+      email,
+      name,
+    });
 
     if (result.alreadyOnList) {
       return { ok: true, alreadyOnList: true };
@@ -26,14 +29,18 @@ export const joinWaitlist = action({
     }
 
     const to = email.trim().toLowerCase();
+    const firstName = (name ?? "").trim().split(/\s+/)[0] ?? "";
+    const greeting = firstName
+      ? `${firstName.replace(/[<>&"]/g, "")}, you're on the waitlist`
+      : "You're on the waitlist";
     const subject = "Welcome to The Hypnotherapy Briefcase";
     const text =
-      "You're on the waitlist for The Hypnotherapy Briefcase.\n\n" +
+      `${greeting} for The Hypnotherapy Briefcase.\n\n` +
       "We'll email you the moment the Briefcase is ready for you. " +
       "No spam — one email when we launch.\n\n" +
       "— The Hypnotherapy Briefcase";
     const html =
-      `<p>You're on the waitlist for <strong>The Hypnotherapy Briefcase</strong>.</p>` +
+      `<p>${greeting} for <strong>The Hypnotherapy Briefcase</strong>.</p>` +
       `<p>We'll email you the moment the Briefcase is ready for you. No spam — one email when we launch.</p>` +
       `<p>— The Hypnotherapy Briefcase</p>`;
 

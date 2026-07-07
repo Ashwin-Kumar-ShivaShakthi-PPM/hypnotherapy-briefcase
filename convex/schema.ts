@@ -7,6 +7,7 @@ export default defineSchema({
 
   waitlist: defineTable({
     email: v.string(),
+    name: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_email", ["email"]),
 
@@ -62,7 +63,7 @@ export default defineSchema({
   sessions: defineTable({
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     sessionNumber: v.number(),
     sessionDate: v.number(),
     transcriptText: v.string(),
@@ -76,7 +77,7 @@ export default defineSchema({
     sessionId: v.id("sessions"),
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     okrObjective: v.string(),
     okrKeyResults: v.array(v.string()),
     okrProgress: v.optional(v.string()),
@@ -120,7 +121,7 @@ export default defineSchema({
   prepBriefs: defineTable({
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     scheduledFor: v.number(),
     coreJtbd: v.string(),
     situationalStatus: v.string(),
@@ -136,7 +137,7 @@ export default defineSchema({
   intakeForms: defineTable({
     clientId: v.id("clients"),
     practitionerId: v.id("practitioners"),
-    episodeId: v.optional(v.id("episodes")),
+    episodeId: v.id("episodes"),
     whatBringsYou: v.string(),
     successOutcome: v.string(),
     previousTherapy: v.boolean(),
@@ -165,4 +166,76 @@ export default defineSchema({
     content: v.string(),
     createdAt: v.number(),
   }).index("by_client", ["clientId"]),
+
+  // ——— redesign-2026 tables (BRIEF.md) ———
+
+  appointments: defineTable({
+    clientId: v.id("clients"),
+    practitionerId: v.id("practitioners"),
+    episodeId: v.id("episodes"),
+    scheduledFor: v.number(),
+    status: v.union(
+      v.literal("upcoming"),
+      v.literal("completed"),
+      v.literal("cancelled")
+    ),
+    prepBriefId: v.optional(v.id("prepBriefs")),
+    createdAt: v.number(),
+  })
+    .index("by_practitioner", ["practitionerId"])
+    .index("by_client", ["clientId"])
+    .index("by_practitioner_time", ["practitionerId", "scheduledFor"]),
+
+  // The desk: the single unified approval surface. Every agent output that
+  // would reach a client is a row here until the practitioner resolves it.
+  deskItems: defineTable({
+    practitionerId: v.id("practitioners"),
+    clientId: v.id("clients"),
+    episodeId: v.optional(v.id("episodes")),
+    kind: v.literal("recap_email"),
+    recapId: v.id("sessionRecaps"),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("declined")
+    ),
+    createdAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+  })
+    .index("by_practitioner_status", ["practitionerId", "status"])
+    .index("by_recap", ["recapId"])
+    .index("by_client", ["clientId"]),
+
+  entitlements: defineTable({
+    practitionerId: v.id("practitioners"),
+    tier: v.literal("free"),
+    createdAt: v.number(),
+  }).index("by_practitioner", ["practitionerId"]),
+
+  usageEvents: defineTable({
+    practitionerId: v.id("practitioners"),
+    kind: v.union(v.literal("recap"), v.literal("prep")),
+    clientId: v.optional(v.id("clients")),
+    monthKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_practitioner_month", ["practitionerId", "monthKey"])
+    .index("by_client", ["clientId"]),
+
+  feedbackNotes: defineTable({
+    practitionerId: v.id("practitioners"),
+    screen: v.string(),
+    comment: v.string(),
+    createdAt: v.number(),
+  }).index("by_practitioner", ["practitionerId"]),
+
+  emailChangeRequests: defineTable({
+    userId: v.id("users"),
+    newEmail: v.string(),
+    codeHash: v.string(),
+    expiresAt: v.number(),
+    usedAt: v.optional(v.number()),
+    attempts: v.number(),
+    createdAt: v.number(),
+  }).index("by_user", ["userId"]),
 });

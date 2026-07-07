@@ -8,16 +8,27 @@
  * @module
  */
 
+import type * as account from "../account.js";
+import type * as accountActions from "../accountActions.js";
+import type * as aiConfig from "../aiConfig.js";
 import type * as analytics from "../analytics.js";
+import type * as appointments from "../appointments.js";
 import type * as auth from "../auth.js";
+import type * as authz from "../authz.js";
 import type * as clients from "../clients.js";
+import type * as desk from "../desk.js";
+import type * as deskActions from "../deskActions.js";
 import type * as emailStatus from "../emailStatus.js";
+import type * as entitlements from "../entitlements.js";
 import type * as episodes from "../episodes.js";
+import type * as feedback from "../feedback.js";
 import type * as http from "../http.js";
 import type * as intake from "../intake.js";
 import type * as intakeQueries from "../intakeQueries.js";
+import type * as journey from "../journey.js";
+import type * as migrations from "../migrations.js";
 import type * as onboarding from "../onboarding.js";
-import type * as portal from "../portal.js";
+import type * as passwordReset from "../passwordReset.js";
 import type * as prep from "../prep.js";
 import type * as recaps from "../recaps.js";
 import type * as sessionInternal from "../sessionInternal.js";
@@ -33,16 +44,27 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  account: typeof account;
+  accountActions: typeof accountActions;
+  aiConfig: typeof aiConfig;
   analytics: typeof analytics;
+  appointments: typeof appointments;
   auth: typeof auth;
+  authz: typeof authz;
   clients: typeof clients;
+  desk: typeof desk;
+  deskActions: typeof deskActions;
   emailStatus: typeof emailStatus;
+  entitlements: typeof entitlements;
   episodes: typeof episodes;
+  feedback: typeof feedback;
   http: typeof http;
   intake: typeof intake;
   intakeQueries: typeof intakeQueries;
+  journey: typeof journey;
+  migrations: typeof migrations;
   onboarding: typeof onboarding;
-  portal: typeof portal;
+  passwordReset: typeof passwordReset;
   prep: typeof prep;
   recaps: typeof recaps;
   sessionInternal: typeof sessionInternal;

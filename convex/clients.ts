@@ -139,6 +139,27 @@ export const deleteClientCascade = mutation({
       .collect();
     for (const m of companionMessages) await ctx.db.delete(m._id);
 
+    // redesign-2026 tables — purge before their parents.
+    const deskItems = await ctx.db
+      .query("deskItems")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const d of deskItems) await ctx.db.delete(d._id);
+
+    const appointments = await ctx.db
+      .query("appointments")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const a of appointments) await ctx.db.delete(a._id);
+
+    // Usage events reference the client; scrub the linkage (they stay as
+    // anonymous metering rows — they contain no client content).
+    const usage = await ctx.db
+      .query("usageEvents")
+      .withIndex("by_client", (q) => q.eq("clientId", clientId))
+      .collect();
+    for (const u of usage) await ctx.db.patch(u._id, { clientId: undefined });
+
     const prepBriefs = await ctx.db
       .query("prepBriefs")
       .withIndex("by_client", (q) => q.eq("clientId", clientId))
@@ -170,6 +191,12 @@ export const deleteClientCascade = mutation({
     for (const e of episodes) await ctx.db.delete(e._id);
 
     if (clientUserId) {
+      const emailChangeReqs = await ctx.db
+        .query("emailChangeRequests")
+        .withIndex("by_user", (q) => q.eq("userId", clientUserId))
+        .collect();
+      for (const r of emailChangeReqs) await ctx.db.delete(r._id);
+
       const authSessions = await ctx.db
         .query("authSessions")
         .withIndex("userId", (q) => q.eq("userId", clientUserId))
