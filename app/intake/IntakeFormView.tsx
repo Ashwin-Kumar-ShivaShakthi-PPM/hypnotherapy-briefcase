@@ -11,6 +11,7 @@ import {
   TextareaField,
 } from "../ui/primitives";
 import type { Id } from "../../convex/_generated/dataModel";
+import { cleanError } from "../../lib/errors";
 
 export function IntakeFormView({
   inviteCode,
@@ -60,9 +61,7 @@ export function IntakeFormView({
       setDone(true);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "")
-          : "We couldn't save your intake just now. Please try again."
+        cleanError(err, "We couldn't save your intake just now. Please try again.")
       );
       setSubmitting(false);
     }
@@ -91,6 +90,7 @@ export function IntakeFormView({
   }
 
   const episodeTitle = client.episode?.episodeTitle;
+  const practitionerName = client.practitionerName ?? "your practitioner";
 
   if (done || client.alreadySubmitted) {
     return (
@@ -104,7 +104,7 @@ export function IntakeFormView({
         }
       >
         <p className="text-ink-muted text-[16px] leading-relaxed">
-          Your intake is with Ashwin. He&apos;ll read it carefully before your
+          Your intake is with {practitionerName}. It will be read carefully before your
           first session together
           {episodeTitle ? ` on ${episodeTitle}` : ""}.
         </p>
@@ -130,8 +130,8 @@ export function IntakeFormView({
       }
     >
       <p className="text-ink-muted text-[15px] leading-relaxed mb-6">
-        There are no right answers. Take your time. What you share helps Ashwin
-        arrive prepared for our first session.
+        There are no right answers. Take your time. What you share helps{" "}
+        {practitionerName} arrive prepared for our first session.
       </p>
       <form onSubmit={onSubmit} className="space-y-6">
         <TextareaField
@@ -220,7 +220,7 @@ export function IntakeFormView({
 
         <TextareaField
           id="additional"
-          label="Anything you would like Ashwin to know before our first session?"
+          label={`Anything you would like ${practitionerName} to know before our first session?`}
           value={additionalContext}
           onChange={setAdditionalContext}
           rows={4}
@@ -232,7 +232,7 @@ export function IntakeFormView({
           Your data is private and encrypted.
         </p>
         <PrimaryButton type="submit" disabled={submitting} full>
-          {submitting ? "Sending to Ashwin…" : "Send my intake"}
+          {submitting ? `Sending to ${practitionerName}…` : "Send my intake"}
         </PrimaryButton>
       </form>
     </AuthShell>

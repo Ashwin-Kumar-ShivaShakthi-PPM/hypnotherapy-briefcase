@@ -69,8 +69,11 @@ export const getClientByInviteCode = query({
       alreadySubmitted = !!existing;
     }
 
+    const practitioner = await ctx.db.get(client.practitionerId);
+
     return {
       name: client.name,
+      practitionerName: practitioner?.name ?? "your practitioner",
       alreadySubmitted,
       episode,
     };

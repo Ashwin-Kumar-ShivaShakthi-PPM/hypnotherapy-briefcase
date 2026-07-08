@@ -9,6 +9,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { EmptyState, Sheet, SkeletonLines } from "../../ui/primitives";
+import { cleanError } from "../../../lib/errors";
 
 function dayLabel(t: number): string {
   const d = new Date(t);
@@ -66,9 +67,7 @@ function ScheduleFromCalendarSheet({
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "")
-          : "Something went wrong."
+        cleanError(err, "Something went wrong.")
       );
     } finally {
       setBusy(false);

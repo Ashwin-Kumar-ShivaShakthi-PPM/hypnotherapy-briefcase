@@ -8,12 +8,7 @@ import { useQuery, useMutation, useAction } from "convex/react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { api } from "../../../convex/_generated/api";
 import { SkeletonLines, TextField } from "../../ui/primitives";
-
-function cleanError(err: unknown, fallback: string): string {
-  return err instanceof Error
-    ? err.message.replace(/^.*Error:\s*/, "").trim() || fallback
-    : fallback;
-}
+import { cleanError } from "../../../lib/errors";
 
 function NameBlock({ currentName }: { currentName: string }) {
   const update = useMutation(api.account.updateName);

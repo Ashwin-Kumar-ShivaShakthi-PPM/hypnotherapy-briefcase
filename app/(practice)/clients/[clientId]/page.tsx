@@ -23,6 +23,7 @@ import {
   extractTextFromFile,
   formatBytes,
 } from "../../../../lib/extractFileText";
+import { cleanError } from "../../../../lib/errors";
 
 type Journey = NonNullable<FunctionReturnType<typeof api.journey.forPractitioner>>;
 type EpisodeArc = Journey["episodes"][number];
@@ -99,9 +100,7 @@ function AddSessionSheet({
       router.push("/desk");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "")
-          : "Something went wrong."
+        cleanError(err, "Something went wrong.")
       );
       setBusy(false);
     }
@@ -220,9 +219,7 @@ function ScheduleSheet({
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "")
-          : "Something went wrong."
+        cleanError(err, "Something went wrong.")
       );
     } finally {
       setBusy(false);
@@ -308,9 +305,7 @@ function NewEpisodeSheet({
       onClose();
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "")
-          : "Something went wrong."
+        cleanError(err, "Something went wrong.")
       );
     } finally {
       setBusy(false);
@@ -395,9 +390,7 @@ function DeleteClientBlock({
                 router.replace("/clients");
               } catch (err) {
                 setError(
-                  err instanceof Error
-                    ? err.message.replace(/^.*Error:\s*/, "")
-                    : "We couldn't delete this client right now. Their data is safe — please try again."
+                  cleanError(err, "We couldn't delete this client right now. Their data is safe — please try again.")
                 );
                 setBusy(false);
               }

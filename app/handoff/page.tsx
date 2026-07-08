@@ -16,6 +16,7 @@ import {
   Spinner,
   TextField,
 } from "../ui/primitives";
+import { cleanError } from "../../lib/errors";
 
 function SetupScreen({ userEmail }: { userEmail: string }) {
   const router = useRouter();
@@ -45,9 +46,7 @@ function SetupScreen({ userEmail }: { userEmail: string }) {
       }
     } catch (err) {
       const msg =
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "").trim()
-          : "";
+        cleanError(err, "");
       setError(msg || "Something went wrong. Please try again.");
       setSubmitting(false);
     }

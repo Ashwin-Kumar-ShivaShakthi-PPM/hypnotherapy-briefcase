@@ -19,6 +19,7 @@ import {
   sanitizeEmailHtml,
   htmlToEditableText,
 } from "../../../lib/sanitizeHtml";
+import { cleanError } from "../../../lib/errors";
 
 type PendingItem = FunctionReturnType<typeof api.desk.pending>[number];
 
@@ -132,7 +133,7 @@ function PrepSheet({
       const res = await generate({ appointmentId: state.appointmentId });
       setBriefId(res.briefId);
     } catch (err) {
-      setError(err instanceof Error ? err.message.replace(/^.*Error:\s*/, "") : "Something went wrong.");
+      setError(cleanError(err, "Something went wrong."));
     } finally {
       setGenerating(false);
     }
@@ -246,7 +247,7 @@ function ReviewSheet({
       onResolved(item._id);
       close();
     } catch (err) {
-      setError(err instanceof Error ? err.message.replace(/^.*Error:\s*/, "") : "Something went wrong.");
+      setError(cleanError(err, "Something went wrong."));
       setBusy(null);
     }
   };
@@ -260,7 +261,7 @@ function ReviewSheet({
       onResolved(item._id);
       close();
     } catch (err) {
-      setError(err instanceof Error ? err.message.replace(/^.*Error:\s*/, "") : "Something went wrong.");
+      setError(cleanError(err, "Something went wrong."));
       setBusy(null);
     }
   };

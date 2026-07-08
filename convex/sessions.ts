@@ -206,6 +206,15 @@ Allowed tags: <p>, <strong>, <em>, <h2>, <blockquote>, <ul>, <li>. Nothing else.
 
 End the draft_email_body with the closing <p> and nothing after it.
 
+RULES FOR transformation_delta, outcomes_to_expect, action_items and next_focus:
+- These are shown to the CLIENT in their journey space once approved.
+- Write them in warm second person, addressed to the client ("You arrived carrying…", "We noticed…"). Never third person, never their name as subject.
+- No clinical ratings or jargon unless the client used those words themselves.
+- transformation_delta: 1–2 sentences capturing the shift of this session.
+
+RULES FOR engagement_signal_evidence and practitioner_note:
+- These are for the practitioner only. Direct and clinical is right here.
+
 EPISODE: "${episode?.episodeTitle ?? "General"}" — presenting issue: ${episode?.presentingIssue ?? client.presentingIssue}
 
 ${intakeBlock}

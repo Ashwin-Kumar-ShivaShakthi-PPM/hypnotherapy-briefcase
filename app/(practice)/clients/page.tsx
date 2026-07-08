@@ -15,6 +15,7 @@ import {
   TextField,
   TextareaField,
 } from "../../ui/primitives";
+import { cleanError } from "../../../lib/errors";
 
 function fmtDate(t: number | null): string {
   if (!t) return "—";
@@ -56,9 +57,7 @@ function AddClientSheet({
       setDone({ inviteCode: res.inviteCode, emailSent: res.emailSent });
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message.replace(/^.*Error:\s*/, "")
-          : "Something went wrong."
+        cleanError(err, "Something went wrong.")
       );
     } finally {
       setBusy(false);
