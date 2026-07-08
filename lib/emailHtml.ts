@@ -37,11 +37,42 @@ function stripLeadingProse(html: string): string {
   return html;
 }
 
+// Server-side allowlist. The AI email body may only ever contain these tags;
+// anything else (script, style, img, a, iframe, event handlers) is removed
+// before the HTML is emailed. Defence in depth — the in-app preview is also
+// sanitized (lib/sanitizeHtml), and this covers the outbound Resend path a
+// prompt-injected transcript could otherwise try to reach.
+const EMAIL_ALLOWED_TAGS = new Set([
+  "p",
+  "strong",
+  "em",
+  "h2",
+  "h3",
+  "hr",
+  "blockquote",
+  "ul",
+  "ol",
+  "li",
+  "br",
+]);
+
+function stripDisallowedTags(html: string): string {
+  return html.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g, (_m, slash, tag) => {
+    const name = String(tag).toLowerCase();
+    if (!EMAIL_ALLOWED_TAGS.has(name)) return ""; // drop the tag, keep inner text
+    return name === "br" || name === "hr" ? `<${name}>` : `<${slash}${name}>`;
+  });
+}
+
 export function normalizeBodyHtml(raw: string): string {
   let html = (raw ?? "").trim();
 
   // Strip any leading meta-commentary the quality gate may have prepended.
   html = stripLeadingProse(html);
+
+  // Remove any tag outside the allowlist (and, with it, every attribute /
+  // event handler) before we do anything else with the markup.
+  html = stripDisallowedTags(html);
 
   // Defensive: convert any markdown that slipped through.
   html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
