@@ -4,11 +4,20 @@ import {
   nextjsMiddlewareRedirect,
 } from "@convex-dev/auth/nextjs/server";
 
-const isProtectedRoute = createRouteMatcher(["/dashboard(.*)", "/portal(.*)"]);
+// Practitioner app + client portal are fully behind login.
+const isProtectedRoute = createRouteMatcher([
+  "/desk(.*)",
+  "/clients(.*)",
+  "/calendar(.*)",
+  "/settings(.*)",
+  "/portal(.*)",
+  "/dashboard(.*)", // legacy path — redirected client-side after auth
+]);
 const isSignInPage = createRouteMatcher([
   "/login",
   "/signup/practitioner",
   "/signup/client",
+  "/forgot-password",
 ]);
 
 export default convexAuthNextjsMiddleware(async (request, { convexAuth }) => {

@@ -1,17 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Instrument_Serif, DM_Sans } from "next/font/google";
+import { Fraunces, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { ConvexAuthNextjsServerProvider } from "@convex-dev/auth/nextjs/server";
 import { ConvexClientProvider } from "./ConvexClientProvider";
+import { ServiceWorkerRegistrar } from "./ServiceWorkerRegistrar";
 
-const instrumentSerif = Instrument_Serif({
+const fraunces = Fraunces({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: "400",
   style: ["normal", "italic"],
+  axes: ["opsz", "SOFT", "WONK"],
 });
 
-const dmSans = DM_Sans({
+const schibsted = Schibsted_Grotesk({
   variable: "--font-body",
   subsets: ["latin"],
 });
@@ -19,16 +20,25 @@ const dmSans = DM_Sans({
 export const metadata: Metadata = {
   title: "The Hypnotherapy Briefcase",
   description:
-    "A practice intelligence platform for solo hypnotherapists — built with Ashwin Kumar.",
+    "The practice operating system for solo hypnotherapists — your entire back office, in 90 seconds a day.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Briefcase",
+  },
   icons: {
     icon: [{ url: "/favicon.svg", type: "image/svg+xml" }],
     shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
+    apple: "/apple-touch-icon.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a3d2e",
+  themeColor: "#2c1a3e",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -40,9 +50,10 @@ export default function RootLayout({
     <ConvexAuthNextjsServerProvider>
       <html
         lang="en"
-        className={`${instrumentSerif.variable} ${dmSans.variable} h-full antialiased`}
+        className={`${fraunces.variable} ${schibsted.variable} h-full antialiased`}
       >
         <body className="min-h-full flex flex-col font-body text-ink bg-paper">
+          <ServiceWorkerRegistrar />
           <ConvexClientProvider>{children}</ConvexClientProvider>
         </body>
       </html>

@@ -94,6 +94,14 @@ export default function LoginPage() {
           autoComplete="current-password"
           disabled={submitting}
         />
+        <div className="flex justify-end -mt-2">
+          <Link
+            href="/forgot-password"
+            className="text-[13.5px] text-ink-muted underline underline-offset-2"
+          >
+            Forgot your password?
+          </Link>
+        </div>
         <div className="pt-2">
           <PrimaryButton type="submit" disabled={submitting} full>
             {submitting ? "Signing in…" : "Sign in"}

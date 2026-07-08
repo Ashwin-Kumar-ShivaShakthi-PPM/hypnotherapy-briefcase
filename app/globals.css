@@ -1,32 +1,59 @@
 @import "tailwindcss";
 
+/* ————————————————————————————————————————————————————————————————
+   violet ink on ledger paper — redesign-2026
+   One material system for both offices: warm paper, ruled lines,
+   ink-trap serif display. The working accent is deep plum-violet INK
+   (the hypnotherapy purple, treated as ink in a casebook — never a
+   SaaS violet wash). Practitioner surfaces: denser, higher contrast.
+   Client portal: the same paper at dusk — softer, quieter.
+   ———————————————————————————————————————————————————————————————— */
+
 :root {
-  --paper: #fbfaf7;
-  --paper-edge: #f3f1ea;
-  --paper-card: #f7f5f0;
-  --paper-intel: #ede9df;
-  --ink: #1a1e1c;
-  --ink-muted: #3d4240;
-  --ink-faint: #5c635f;
-  --teal: #0f6e56;
-  --teal-deep: #0a4e3d;
-  --teal-dark: #0a3d2e;
-  --teal-darker: #062a20;
-  --teal-soft: #e7f0ec;
-  --nav-bg: #0a3d2e;
+  --paper: #faf7f1;
+  --paper-edge: #f2eee4;
+  --paper-card: #f6f2e9;
+  --paper-intel: #ede7f0;
+
+  --ink: #231e28;
+  --ink-muted: #4d4653;
+  --ink-faint: #706877;
+
+  --accent: #5b3a70; /* plum ink */
+  --accent-deep: #472b59;
+  --accent-dark: #37204a;
+  --accent-darker: #241234;
+  --accent-soft: #efe9f4;
+  --accent-wash: #f6f2f8;
+
+  /* Legacy aliases — older surfaces (intake, roadmap) keep working and
+     inherit the new palette without edits. */
+  --teal: var(--accent);
+  --teal-deep: var(--accent-deep);
+  --teal-dark: var(--accent-dark);
+  --teal-darker: var(--accent-darker);
+  --teal-soft: var(--accent-soft);
+
+  --nav-bg: #2c1a3e;
   --nav-fg: #ffffff;
-  --nav-fg-muted: #c9dfd4;
-  --button-primary-bg: #0a3d2e;
-  --button-primary-bg-hover: #062a20;
-  --intel-field-border: #0f6e56;
-  --rule: #d9d5c7;
-  --border-tertiary: #e3e0d6;
+  --nav-fg-muted: #d5c8e2;
+  --button-primary-bg: var(--accent-dark);
+  --button-primary-bg-hover: var(--accent-darker);
+  --intel-field-border: var(--accent);
+
+  --rule: #ddd6c8;
+  --border-tertiary: #e6e1d4;
+
   --amber: #8a5a00;
   --amber-soft: #fff3dc;
   --red: #8a2a1c;
   --red-soft: #fce8e3;
+  --green: #33611f;
+  --green-soft: #eaf3e2;
+
   --border-radius-lg: 10px;
-  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-card: 0 2px 8px rgba(35, 26, 45, 0.07);
+  --shadow-sheet: 0 -8px 40px rgba(35, 26, 45, 0.18);
 }
 
 @theme inline {
@@ -37,11 +64,17 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
-  --color-teal: var(--teal);
-  --color-teal-deep: var(--teal-deep);
-  --color-teal-dark: var(--teal-dark);
-  --color-teal-darker: var(--teal-darker);
-  --color-teal-soft: var(--teal-soft);
+  --color-accent: var(--accent);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-dark: var(--accent-dark);
+  --color-accent-darker: var(--accent-darker);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-wash: var(--accent-wash);
+  --color-teal: var(--accent);
+  --color-teal-deep: var(--accent-deep);
+  --color-teal-dark: var(--accent-dark);
+  --color-teal-darker: var(--accent-darker);
+  --color-teal-soft: var(--accent-soft);
   --color-nav-bg: var(--nav-bg);
   --color-nav-fg: var(--nav-fg);
   --color-nav-fg-muted: var(--nav-fg-muted);
@@ -51,6 +84,8 @@
   --color-amber-soft: var(--amber-soft);
   --color-red: var(--red);
   --color-red-soft: var(--red-soft);
+  --color-green: var(--green);
+  --color-green-soft: var(--green-soft);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
 }
@@ -61,29 +96,24 @@ body {
   color: var(--ink);
   font-size: 15px;
   line-height: 1.6;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
-  background: var(--teal);
-  color: #fbfaf7;
+  background: var(--accent);
+  color: var(--paper);
 }
 
-/* Display serif weight — browser synthesizes 500 from the 400 file
-   loaded via next/font, giving headlines a touch more presence without
-   changing the typographic voice. */
 h1,
 h2,
 .font-display {
   font-weight: 500;
 }
 
-/* Subtle lift applied to cards and panels that should read as the
-   principal focus of a screen. */
 .shadow-card {
   box-shadow: var(--shadow-card);
 }
 
-/* Section labels: small caps, bolder, tighter-tracked */
 .section-label {
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -92,7 +122,7 @@ h2,
   color: var(--ink-muted);
 }
 
-/* Subtle grain so the paper feels like paper, not flat white */
+/* Paper grain — the material signature. */
 .paper-grain {
   position: relative;
 }
@@ -104,10 +134,32 @@ h2,
   opacity: 0.35;
   mix-blend-mode: multiply;
   background-image: radial-gradient(
-    rgba(26, 30, 28, 0.06) 1px,
+    rgba(35, 30, 40, 0.06) 1px,
     transparent 1px
   );
   background-size: 3px 3px;
+}
+
+/* Ruled ledger lines — used behind journey arcs and empty states. */
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 27px,
+    rgba(91, 58, 112, 0.08) 27px,
+    rgba(91, 58, 112, 0.08) 28px
+  );
+}
+
+/* Dusk wash for the client portal — same paper, softer light. */
+.dusk {
+  background:
+    linear-gradient(
+      170deg,
+      rgba(91, 58, 112, 0.05) 0%,
+      rgba(91, 58, 112, 0) 34%
+    ),
+    var(--paper);
 }
 
 @keyframes rise {
@@ -120,8 +172,68 @@ h2,
     transform: translateY(0);
   }
 }
-
 .rise {
   opacity: 0;
-  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+
+/* Desk slip clearing away after approve/decline. */
+@keyframes slip-away {
+  to {
+    opacity: 0;
+    transform: translateX(48px) rotate(1.2deg);
+    max-height: 0;
+    margin-bottom: 0;
+  }
+}
+.slip-away {
+  overflow: hidden;
+  animation: slip-away 0.45s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+}
+
+/* Bottom sheet entrance. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.sheet-up {
+  animation: sheet-up 0.32s cubic-bezier(0.2, 0.8, 0.25, 1) forwards;
+}
+
+/* Skeleton: faint ruled-paper shimmer instead of grey boxes. */
+@keyframes ink-fade {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+.skeleton-line {
+  height: 12px;
+  border-radius: 2px;
+  background: var(--paper-edge);
+  animation: ink-fade 1.4s ease-in-out infinite;
+}
+
+/* iOS safe areas for the standalone PWA. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Ensure comfortable thumb targets everywhere. */
+button,
+a,
+input,
+textarea,
+select {
+  touch-action: manipulation;
 }

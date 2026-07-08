@@ -11,6 +11,7 @@ type Status =
   | { kind: "error"; message: string };
 
 export function WaitlistForm() {
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const joinWaitlist = useAction(api.waitlistActions.joinWaitlist);
@@ -20,9 +21,10 @@ export function WaitlistForm() {
     if (status.kind === "submitting") return;
     setStatus({ kind: "submitting" });
     try {
-      const result = await joinWaitlist({ email });
+      const result = await joinWaitlist({ email, name });
       setStatus({ kind: "success", alreadyOnList: result.alreadyOnList });
       setEmail("");
+      setName("");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Something went wrong.";
@@ -57,25 +59,39 @@ export function WaitlistForm() {
       >
         Join the waitlist
       </label>
-      <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+      <div className="flex flex-col gap-3">
         <input
-          id="email"
-          type="email"
+          id="waitlist-name"
+          type="text"
           required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="you@practice.com"
-          className="flex-1 h-12 px-4 bg-transparent border border-rule rounded-none text-ink placeholder:text-ink-faint focus:outline-none focus:border-teal transition-colors"
-          aria-invalid={status.kind === "error"}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your name"
+          autoComplete="name"
+          className="h-12 px-4 bg-transparent border border-rule rounded-none text-ink placeholder:text-ink-faint focus:outline-none focus:border-teal transition-colors"
           disabled={status.kind === "submitting"}
         />
-        <button
-          type="submit"
-          disabled={status.kind === "submitting"}
-          className="h-12 px-6 bg-teal text-paper rounded-none font-medium tracking-wide hover:bg-teal-deep transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
-        >
-          {status.kind === "submitting" ? "Adding…" : "Join the waitlist"}
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
+          <input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@practice.com"
+            autoComplete="email"
+            className="flex-1 h-12 px-4 bg-transparent border border-rule rounded-none text-ink placeholder:text-ink-faint focus:outline-none focus:border-teal transition-colors"
+            aria-invalid={status.kind === "error"}
+            disabled={status.kind === "submitting"}
+          />
+          <button
+            type="submit"
+            disabled={status.kind === "submitting"}
+            className="h-12 px-6 bg-teal text-paper rounded-none font-medium tracking-wide hover:bg-teal-deep transition-colors disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            {status.kind === "submitting" ? "Adding…" : "Join the waitlist"}
+          </button>
+        </div>
       </div>
       {status.kind === "error" && (
         <p className="mt-3 text-sm text-[#a1392b]">{status.message}</p>

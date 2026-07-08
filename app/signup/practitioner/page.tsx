@@ -29,20 +29,31 @@ export default function PractitionerSignupPage() {
     setError(null);
     try {
       const cleanEmail = email.trim().toLowerCase();
+      if (password.length < 8) {
+        setError("Your password needs at least 8 characters.");
+        setSubmitting(false);
+        return;
+      }
       await signIn("password", {
         email: cleanEmail,
         password,
         flow: "signUp",
       });
       await createPractitioner({ name: name.trim(), email: cleanEmail });
-      router.replace("/dashboard");
+      router.replace("/desk");
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
           : "We couldn't create your account. Please try again.";
       const clean = msg.replace(/^.*Error:\s*/, "").trim();
-      setError(clean || "We couldn't create your account. Please try again.");
+      setError(
+        /already exists|account already/i.test(clean)
+          ? "An account with that email already exists — try signing in instead."
+          : /8 characters|password/i.test(clean)
+            ? "Your password needs at least 8 characters."
+            : clean || "We couldn't create your account. Please try again."
+      );
       setSubmitting(false);
     }
   };

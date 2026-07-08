@@ -43,13 +43,13 @@ export const listForPractitioner = query({
           .order("desc")
           .first();
 
-        const allPrepBriefs = await ctx.db
-          .query("prepBriefs")
+        const clientAppointments = await ctx.db
+          .query("appointments")
           .withIndex("by_client", (q) => q.eq("clientId", client._id))
           .collect();
-        const futureSchedules = allPrepBriefs
-          .map((p) => p.scheduledFor)
-          .filter((t) => t > now);
+        const futureSchedules = clientAppointments
+          .filter((a) => a.status === "upcoming" && a.scheduledFor > now)
+          .map((a) => a.scheduledFor);
         const nextScheduledAt =
           futureSchedules.length === 0 ? null : Math.min(...futureSchedules);
 

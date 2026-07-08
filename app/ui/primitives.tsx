@@ -260,6 +260,120 @@ export function Spinner({ label }: { label?: string }) {
   );
 }
 
+// ——— redesign-2026 primitives ———
+
+// Bottom sheet: the phone-first container for every focused task
+// (reviewing a draft, adding a client, scheduling). Full-height on phones.
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title?: ReactNode;
+  children: ReactNode;
+}) {
+  if (!open) return null;
+  return (
+    <>
+      <div
+        onClick={onClose}
+        className="fixed inset-0 z-40 bg-ink/25"
+        aria-hidden
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="sheet-up fixed inset-x-0 bottom-0 z-50 max-h-[94dvh] flex flex-col bg-paper border-t border-rule rounded-t-2xl"
+        style={{ boxShadow: "var(--shadow-sheet)" }}
+      >
+        <div className="shrink-0 flex items-center justify-between px-5 pt-4 pb-3 border-b border-border-tertiary">
+          <div className="h-1 w-9 rounded-full bg-rule absolute left-1/2 -translate-x-1/2 top-2" />
+          <div className="font-display text-[19px] text-ink pr-4">{title}</div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="h-11 w-11 -mr-2 flex items-center justify-center text-ink-muted text-[22px]"
+          >
+            ×
+          </button>
+        </div>
+        <div className="overflow-y-auto overscroll-contain px-5 py-5 pb-safe">
+          <div className="pb-6">{children}</div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+export function SignalDot({
+  signal,
+}: {
+  signal: "active" | "needs_attention" | "at_risk" | null | undefined;
+}) {
+  if (!signal) return null;
+  const color =
+    signal === "at_risk"
+      ? "var(--red)"
+      : signal === "needs_attention"
+        ? "var(--amber)"
+        : "var(--green)";
+  const label =
+    signal === "at_risk"
+      ? "At risk"
+      : signal === "needs_attention"
+        ? "Needs attention"
+        : "Engaged";
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-muted">
+      <span
+        aria-hidden
+        className="inline-block h-[7px] w-[7px] rounded-full"
+        style={{ background: color }}
+      />
+      {label}
+    </span>
+  );
+}
+
+export function EmptyState({
+  headline,
+  body,
+  action,
+}: {
+  headline: string;
+  body: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="ruled border border-rule bg-paper-card/40 px-6 py-10 text-center">
+      <p className="font-display text-[22px] leading-snug text-ink">
+        {headline}
+      </p>
+      <p className="mt-2 text-[14px] text-ink-muted leading-relaxed max-w-[340px] mx-auto">
+        {body}
+      </p>
+      {action && <div className="mt-6 flex justify-center">{action}</div>}
+    </div>
+  );
+}
+
+export function SkeletonLines({ count = 3 }: { count?: number }) {
+  return (
+    <div className="space-y-3 py-2" aria-hidden>
+      {Array.from({ length: count }).map((_, i) => (
+        <div
+          key={i}
+          className="skeleton-line"
+          style={{ width: `${88 - i * 14}%`, animationDelay: `${i * 0.12}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function AuthShell({
   eyebrow,
   headline,
