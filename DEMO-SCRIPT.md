@@ -12,9 +12,18 @@ The feeling to carry the whole way through, because it's what actually converts
 a hesitant solo practitioner: *"I stayed in control the entire time, and the
 product did the work I dread."*
 
-**Preview URL:** `<<FILLED IN AT PUSH — the exact Vercel URL, inserted here when the deployment is live>>`
+**Preview URL:** https://briefcase-wa-git-4ac882-ashwin-kumar-shivashakthi-ppms-projects.vercel.app
+(stable link — it auto-updates to the latest `redesign-2026` build every time I
+redeploy, so you re-test at the same URL after each fix.)
 **Runs against:** dev data only. Private, behind login. Not shared with the 17
 until you say so.
+
+**First-open note (this is intentional):** the very first time you open the URL
+you'll hit a **Vercel sign-in page** — that's Deployment Protection keeping the
+preview private to you. Sign in with your Vercel account (the same one on this
+machine) and it lets you through to the app. This gate is *why* the preview is
+not public; see the note at the end about turning it off when you're ready to
+share with the 17.
 
 ---
 
@@ -137,6 +146,17 @@ Good things to react to as you test:
 | 5 | Prep / calendar | Operational efficiency |
 
 ---
+
+## Sharing with the 17 later — the one setting to change
+The preview is currently behind **Vercel Deployment Protection** (Vercel
+Authentication). That's correct for *your* validation — only someone signed into
+your Vercel account can open it, so it's genuinely private. But it means the 17
+**cannot** open it while Protection is on (they're not on your Vercel account).
+When you're ready to share, the change is: Vercel dashboard → Project
+**briefcase-waitlist** → **Settings → Deployment Protection** → turn off *Vercel
+Authentication* for Preview (or add a shareable Protection Bypass). I have **not**
+changed this — it stays as-is until you decide. Do it only when you've validated
+on your iPhone and given the explicit go.
 
 ## Notes for when you hand this to the 17 (later, on your go)
 - Everything above works verbatim for a tester **except** they'll sign up fresh
